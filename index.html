@@ -23,7 +23,11 @@
 <meta name="theme-color" content="#131314">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
-  if(localStorage.getItem('horario_theme') === 'light') { document.documentElement.setAttribute('data-theme', 'light'); }
+  (function() {
+    const mode = localStorage.getItem('horario_theme_mode') || 'auto';
+    const isLight = mode === 'light' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+  })();
 </script>
 </head>
 <body>
@@ -355,6 +359,21 @@
         <div class="generation-choice-desc">Favorece los paralelos marcados como priorizados.</div>
       </div>
       <button type="button" class="generation-choice-btn advanced" onclick="chooseGenerationMode('advanced')">GENERAR</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmClearOverlay" style="z-index: 260;">
+  <div class="modal" style="max-width: 420px; text-align: center;">
+    <div style="font-size: 2.5rem; margin-bottom: 12px;">⚠️</div>
+    <h2 style="font-family: 'Syne', sans-serif; margin-bottom: 12px; color: var(--danger);">¿Vaciar base de datos?</h2>
+    <p style="font-size: 0.9rem; color: var(--muted); line-height: 1.5; margin-bottom: 28px;">
+      Esta acción eliminará <strong>todas</strong> las materias y paralelos registrados de forma permanente.<br><br>
+      Te recomendamos usar <strong>Exportar</strong> en <em>Gestionar Materias</em> antes de continuar.
+    </p>
+    <div class="modal-actions" style="margin-top: 0;">
+      <button type="button" class="btn" style="flex: 1;" onclick="closeConfirmClear()">Cancelar</button>
+      <button type="button" class="btn danger" style="flex: 1;" onclick="confirmDeleteAllSubjects()">Sí, vaciar todo</button>
     </div>
   </div>
 </div>

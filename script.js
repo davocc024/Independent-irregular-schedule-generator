@@ -17,16 +17,44 @@ function showToast(message) {
 }
 
 const THEME_KEY = 'horario_theme';
-let isLightMode = localStorage.getItem(THEME_KEY) === 'light';
-function updateThemeIcon() { document.getElementById('themeIcon').textContent = isLightMode ? '🌙' : '☀️'; }
-updateThemeIcon();
+const THEME_MODE_KEY = 'horario_theme_mode';
+let themeMode = localStorage.getItem(THEME_MODE_KEY) || 'auto';
+let isLightMode = false;
+const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme() {
+  const resolvedTheme = themeMode === 'auto'
+    ? (systemDarkQuery.matches ? 'dark' : 'light')
+    : themeMode;
+
+  isLightMode = resolvedTheme === 'light';
+  document.documentElement.setAttribute('data-theme', resolvedTheme);
+  localStorage.setItem(THEME_KEY, resolvedTheme);
+
+  const iconEl = document.getElementById('themeIcon');
+  if (!iconEl) return;
+
+  const states = {
+    auto:  { icon: '🅰️', title: 'Tema: Automático (clic para Oscuro)' },
+    dark:  { icon: '🌙', title: 'Tema: Oscuro (clic para Claro)' },
+    light: { icon: '☀️', title: 'Tema: Claro (clic para Automático)' }
+  };
+
+  iconEl.textContent = states[themeMode].icon;
+  iconEl.title = states[themeMode].title;
+}
 
 function toggleTheme() {
-  isLightMode = !isLightMode;
-  document.documentElement.setAttribute('data-theme', isLightMode ? 'light' : 'dark');
-  localStorage.setItem(THEME_KEY, isLightMode ? 'light' : 'dark');
-  updateThemeIcon();
+  themeMode = themeMode === 'auto' ? 'dark' : themeMode === 'dark' ? 'light' : 'auto';
+  localStorage.setItem(THEME_MODE_KEY, themeMode);
+  applyTheme();
 }
+
+systemDarkQuery.addEventListener('change', () => {
+  if (themeMode === 'auto') applyTheme();
+});
+
+applyTheme();
 
 let gMode = localStorage.getItem('h_mode') || 'list';
 let gSat = localStorage.getItem('h_sat') === 'true';
@@ -93,7 +121,18 @@ function saveSettings() {
 const DB_KEY = 'horario_materias_db';
 const SEL_KEY = 'horario_materias_seleccionadas';
 
-const COLORS = ['#a8c7fa','#e5c07b','#81c995','#fde293','#f28b82','#78d9ec','#fcaded','#a8dab5','#fcb97d','#8ab4f8', '#b39ddb', '#ffcc80', '#80cbc4'];
+const COLORS = [
+  "#A8C7FA",
+  "#E8B66D",
+  "#81C995",
+  "#FDE293",
+  "#F28B82",
+  "#78D9EC",
+  "#E7A6D7",
+  "#B7C98B",
+  "#B39DDB",
+  "#80CBC4"
+];
 
 let subjects = [];
 let selected = new Set();
@@ -207,12 +246,30 @@ function importData(event) {
 }
 
 function deleteAllSubjects() {
-  if(subjects.length === 0) return;
-  if(confirm("⚠️ ¿Estás seguro de que quieres borrar TODAS las materias?\n\nTe sugerimos usar el botón de 'Exportar' primero para guardar una copia de seguridad.\n¿Deseas continuar y vaciar la base de datos?")) {
-      subjects = []; selected.clear(); saveData();
-      renderManage(); renderSidebar(); renderGrid(); renderAutoSelection(); updateDatalist(); updateQuickParaleloSelect();
-      showToast("🗑️ Base de datos eliminada.");
+  if (subjects.length === 0) {
+    showToast("⚠️ La base de datos ya está vacía");
+    return;
   }
+  document.getElementById('confirmClearOverlay').classList.add('show');
+}
+
+function closeConfirmClear() {
+  document.getElementById('confirmClearOverlay').classList.remove('show');
+}
+
+function confirmDeleteAllSubjects() {
+  subjects = [];
+  selected.clear();
+  saveData();
+  closeConfirmClear();
+  renderManage();
+  renderSidebar();
+  renderGrid();
+  renderAutoSelection();
+  renderAdvancedPriorityManager();
+  updateDatalist();
+  updateQuickParaleloSelect();
+  showToast("🗑️ Base de datos eliminada.");
 }
 
 function loadData() {
@@ -951,6 +1008,7 @@ function downloadHTMLCatalog() {
 
 document.addEventListener('keydown', e => {
     if(e.key !== 'Escape') return;
+    if(document.getElementById('confirmClearOverlay')?.classList.contains('show')) { closeConfirmClear(); return; }
     if(document.getElementById('generationChoiceOverlay')?.classList.contains('show')) { closePriorityGenerationMenu(); return; }
     if(document.getElementById('overlay').classList.contains('show')) { closeModal(); return; }
     if(document.getElementById('settingsOverlay').classList.contains('show')) closeSettings();
@@ -1205,6 +1263,8 @@ window.addEventListener('resize', () => {
 
 document.getElementById('overlay').addEventListener('click', e => { if(e.target === document.getElementById('overlay')) closeModal(); });
 document.getElementById('generationChoiceOverlay')?.addEventListener('click', e => { if(e.target === document.getElementById('generationChoiceOverlay')) closePriorityGenerationMenu(); });
+document.getElementById('settingsOverlay')?.addEventListener('click', e => { if(e.target === document.getElementById('settingsOverlay')) closeSettings(); });
+document.getElementById('confirmClearOverlay')?.addEventListener('click', e => { if(e.target === document.getElementById('confirmClearOverlay')) closeConfirmClear(); });
 
 loadData(); renderSidebar(); renderGrid(); renderAutoSelection(); renderManage(); renderAdvancedPriorityManager(); updateDatalist(); updateQuickParaleloSelect();
 

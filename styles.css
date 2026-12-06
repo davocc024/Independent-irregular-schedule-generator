@@ -145,6 +145,8 @@ header h1 span { background: none; -webkit-text-fill-color: initial; color: inhe
 .btn:hover { background:var(--surface3); }
 .btn.primary { background:var(--text); color:var(--bg) !important; border:none; }
 .btn.primary:hover { background:var(--muted); opacity:.9; transform:scale(1.02); }
+.btn.danger { background: var(--danger-bg); border-color: rgba(242, 139, 130, 0.35); color: var(--danger); }
+.btn.danger:hover { background: var(--danger); color: var(--bg); border-color: var(--danger); }
 
 .right { flex:1; overflow:auto; display:flex; flex-direction:column; padding-right: 10px; }
 .right::-webkit-scrollbar { width:6px; height:6px; }
