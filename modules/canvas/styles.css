@@ -1486,12 +1486,46 @@ input:checked + .slider:before { transform: translateX(22px); background-color: 
 }
 
 @media (max-width: 960px), (hover: none) and (pointer: coarse) {
-  body {
+  html, body {
+    width: 100%;
+    max-width: 100%;
     height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0;
     overflow: hidden !important;
+  }
+
+  header,
+  .main,
+  .right,
+  .overlay,
+  .toast-container {
+    display: none !important;
+  }
+
+  .splash-overlay,
+  .desktop-only-overlay {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    padding: 20px;
+  }
+
+  .splash-title {
+    font-size: clamp(1.5rem, 7vw, 2.2rem);
   }
 
   .desktop-only-overlay {
     display: flex;
+  }
+
+  .desktop-only-card {
+    width: 100%;
+    max-width: 360px;
+    padding: 28px 22px;
+  }
+
+  .desktop-only-card h2 {
+    font-size: clamp(1.15rem, 5vw, 1.45rem);
   }
 }
