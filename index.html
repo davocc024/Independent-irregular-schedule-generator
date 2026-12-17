@@ -2,9 +2,9 @@
   TimeGrid
   Independent Irregular Schedule Generator
 
-  Copyright © 2026 Eddy Catucuamba
+  Copyright © 2026 Eddy David Catucuamba
 
-  Original project created and developed by Eddy Catucuamba.
+  Original project created and developed by Eddy David Catucuamba.
   See LICENSE for terms of use.
 -->
 
@@ -13,10 +13,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TimeGrid Studio UCE - Generador de Horarios Universitarios</title>
-<meta name="description" content="TimeGrid UCE es un generador de horarios universitarios diseñado para organizar materias y horarios irregulares de estudiantes.">
+<title>TimeGrid Studio - Horarios Irregulares</title>
+<meta name="description" content="Genera horarios irregulares de manera eficiente y sencilla.">
 <meta name="robots" content="index, follow">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/design-system.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="logo.png">
@@ -73,6 +74,7 @@
     <button class="tab active" onclick="switchView('schedule')">Construir Horario</button>
     <button class="tab" onclick="switchView('auto')">Auto-Generador</button>
     <button class="tab" onclick="switchView('manage')">Gestionar Materias</button>
+    <a class="tab module-nav-link" href="modules/canvas/" title="Abrir TimeGrid Canvas">TimeGrid Canvas ↗</a>
   </div>
 </header>
 
@@ -80,6 +82,7 @@
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
 
   <div class="sidebar" id="mainSidebar">
+    <div class="sheet-drag-handle" onclick="toggleMobileSidebar()" title="Cerrar panel"></div>
     <div class="sidebar-header" style="flex-direction: column; align-items: stretch; gap: 10px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <span>Materias disponibles</span>
@@ -106,18 +109,32 @@
       <div class="schedule-header-flex">
         <div>
           <div class="schedule-title">Horario Académico <span id="currentOptionLabel" style="font-size:0.9rem; color:var(--accent); font-weight:700; margin-left:12px;"></span></div>
-          <div class="schedule-sub">Selecciona asignaturas o usa la opción Imprimir (Ctrl+P).</div>
+          <div class="schedule-sub">
+            <span class="desktop-only-text">Selecciona asignaturas o usa la opción Imprimir (Ctrl+P).</span>
+            <span class="mobile-only-text">Selecciona asignaturas o expórtalo como imagen.</span>
+          </div>
         </div>
         <button class="btn" onclick="exportSchedule()">Exportar Imagen</button>
       </div>
       <div class="conflict-alert" id="conflictAlert"></div>
-      
-      <div class="grid-scroll-container">
-        <div class="grid-wrap" id="scheduleGrid"></div>
+
+    <div class="mobile-schedule-controls" id="mobileScheduleControls">
+      <div class="mobile-view-switch">
+        <button type="button" class="m-view-btn active" id="btnMobileModeDay" onclick="setMobileScheduleMode('day')">Por Día</button>
+        <button type="button" class="m-view-btn" id="btnMobileModeWeek" onclick="setMobileScheduleMode('week')">Semana</button>
       </div>
+      <div class="mobile-day-pills" id="mobileDayPills"></div>
     </div>
-    
-    <div class="stats-bar" id="statsBar">
+
+    <div class="mobile-day-view" id="mobileDayView"></div>
+
+    <div class="grid-scroll-container" id="gridScrollContainer">
+      <div class="grid-wrap" id="scheduleGrid"></div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar">
+
       <div>
         <span class="stat">Materias: <span class="stat-counter-wrap" id="counterTooltip"><strong id="statCount">0</strong></span></span>
         <span class="stat" style="margin-left: 15px;">Horas/semana: <strong id="statHours">0</strong></span>
@@ -260,8 +277,8 @@
         <div class="settings-desc">En el editor de materias.</div>
       </div>
       <select id="setMode" class="quick-select">
-        <option value="list">📝 Lista (Clásico)</option>
         <option value="grid">▦ Cuadrícula (Pintar)</option>
+        <option value="list">📝 Lista (Clásico)</option>
       </select>
     </div>
 
@@ -378,6 +395,39 @@
   </div>
 </div>
 
+<button type="button" class="mobile-fab-subjects" id="mobileFabSubjects" onclick="toggleMobileSidebar()">
+  <span>📚 Materias</span>
+  <span class="fab-badge" id="fabSelectedCount">0</span>
+</button>
+
+<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegación principal">
+  <button type="button" class="mobile-nav-item active" data-view="schedule" onclick="switchView('schedule')">
+    <span class="mobile-nav-icon">📅</span>
+    <span class="mobile-nav-label">Horario</span>
+  </button>
+  <button type="button" class="mobile-nav-item" data-view="auto" onclick="switchView('auto')">
+    <span class="mobile-nav-icon">⚡</span>
+    <span class="mobile-nav-label">Generar</span>
+  </button>
+  <button type="button" class="mobile-nav-item" data-view="manage" onclick="switchView('manage')">
+    <span class="mobile-nav-icon">📚</span>
+    <span class="mobile-nav-label">Materias</span>
+  </button>
+  <a class="mobile-nav-item" href="modules/canvas/" title="Abrir TimeGrid Canvas">
+    <span class="mobile-nav-icon">🎨</span>
+    <span class="mobile-nav-label">Canvas ↗</span>
+  </a>
+</nav>
+
 <script src="script.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => {
+        console.error('Error al registrar Service Worker:', err);
+      });
+    });
+  }
+</script>
 </body>
 </html>

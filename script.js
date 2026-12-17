@@ -2,9 +2,9 @@
  * TimeGrid
  * Independent Irregular Schedule Generator
  *
- * Copyright © 2026 Eddy Catucuamba
+ * Copyright © 2026 Eddy David Catucuamba
  *
- * Original project created and developed by Eddy Catucuamba.
+ * Original project created and developed by Eddy David Catucuamba.
  * See LICENSE for terms of use.
  */
 
@@ -54,9 +54,16 @@ systemDarkQuery.addEventListener('change', () => {
   if (themeMode === 'auto') applyTheme();
 });
 
+window.addEventListener('storage', (e) => {
+  if (e.key === THEME_MODE_KEY) {
+    themeMode = e.newValue || 'auto';
+    applyTheme();
+  }
+});
+
 applyTheme();
 
-let gMode = localStorage.getItem('h_mode') || 'list';
+let gMode = localStorage.getItem('h_mode') || 'grid';
 let gSat = localStorage.getItem('h_sat') === 'true';
 let gStartH = parseInt(localStorage.getItem('h_start')) || 7;
 let gEndH = parseInt(localStorage.getItem('h_end')) || 20;
@@ -197,7 +204,7 @@ function validatePIN() {
 
 document.getElementById('btnForceLogin').addEventListener('click', () => { validatePIN(); });
 
-const easterEggAlert = () => { alert("Uso exclusivamente estudiantil y sin fines de lucro. Se permite la copia y modificación, siempre que no medie comercialización"); };
+const easterEggAlert = () => { alert("Uso exclusivamente personal y estudiantil. Prohibida su redistribución pública o comercialización sin autorización del autor."); };
 document.getElementById('footerGeminiBtn').addEventListener('click', easterEggAlert);
 if(document.getElementById('footerGeminiBtn2')) document.getElementById('footerGeminiBtn2').addEventListener('click', easterEggAlert);
 
@@ -521,6 +528,118 @@ function renderSidebar() {
   filterSidebar(); 
 }
 
+let mobileScheduleMode = 'day';
+const DAY_SHORT_LABELS = {
+  'LUNES': 'LUN',
+  'MARTES': 'MAR',
+  'MIÉRCOLES': 'MIÉ',
+  'JUEVES': 'JUE',
+  'VIERNES': 'VIE',
+  'SÁBADO': 'SÁB'
+};
+const jsDayToName = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+let mobileSelectedDay = jsDayToName[new Date().getDay()];
+if (!['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'].includes(mobileSelectedDay)) {
+  mobileSelectedDay = 'LUNES';
+}
+
+function setMobileScheduleMode(mode) {
+  mobileScheduleMode = mode === 'week' ? 'week' : 'day';
+  syncMobileScheduleVisibility();
+}
+
+function selectMobileDay(day) {
+  mobileSelectedDay = day;
+  renderGrid();
+}
+
+function syncMobileScheduleVisibility() {
+  const isMobile = window.innerWidth <= 768;
+  const controls = document.getElementById('mobileScheduleControls');
+  const pills = document.getElementById('mobileDayPills');
+  const dayView = document.getElementById('mobileDayView');
+  const gridContainer = document.getElementById('gridScrollContainer');
+  const btnDay = document.getElementById('btnMobileModeDay');
+  const btnWeek = document.getElementById('btnMobileModeWeek');
+
+  if (controls) controls.style.display = isMobile ? 'flex' : 'none';
+  if (pills) pills.style.display = (isMobile && mobileScheduleMode === 'day') ? 'flex' : 'none';
+
+  if (btnDay) btnDay.classList.toggle('active', mobileScheduleMode === 'day');
+  if (btnWeek) btnWeek.classList.toggle('active', mobileScheduleMode === 'week');
+
+  if (!dayView || !gridContainer) return;
+
+  if (!isMobile || mobileScheduleMode === 'week') {
+    dayView.style.display = 'none';
+    gridContainer.style.display = 'block';
+  } else {
+    dayView.style.display = 'flex';
+    gridContainer.style.display = 'none';
+  }
+}
+
+function renderMobileDayView(selectedSubjs, activeDays, dailyHours) {
+  const pillsContainer = document.getElementById('mobileDayPills');
+  const dayView = document.getElementById('mobileDayView');
+  if (!pillsContainer || !dayView) return;
+
+  if (!activeDays.includes(mobileSelectedDay)) {
+    mobileSelectedDay = activeDays[0] || 'LUNES';
+  }
+
+  pillsContainer.innerHTML = activeDays.map(day => {
+    const isActive = day === mobileSelectedDay;
+    const hrs = dailyHours[day] || 0;
+    return `
+      <button type="button" class="m-day-pill ${isActive ? 'active' : ''}" onclick="selectMobileDay('${day}')">
+        <span>${DAY_SHORT_LABELS[day] || day.slice(0, 3)}</span>
+        <span class="m-day-hrs">${hrs}h</span>
+      </button>
+    `;
+  }).join('');
+
+  const dayBlocks = [];
+  selectedSubjs.forEach(s => {
+    (s.slots || []).filter(sl => sl.day === mobileSelectedDay).forEach(sl => {
+      dayBlocks.push({
+        name: s.name,
+        course: s.course,
+        note: s.note,
+        color: s.color,
+        start: Number(sl.start),
+        end: Number(sl.end)
+      });
+    });
+  });
+
+  dayBlocks.sort((a, b) => a.start - b.start);
+
+  if (dayBlocks.length === 0) {
+    dayView.innerHTML = `
+      <div class="m-day-empty animate-fade">
+        Libre el <strong>${mobileSelectedDay}</strong>.<br>
+        Toca <strong>📚 Materias</strong> abajo para agregar clases.
+      </div>
+    `;
+    return;
+  }
+
+  dayView.innerHTML = dayBlocks.map(b => `
+    <div class="m-day-card animate-fade">
+      <div class="m-day-accent" style="background:${b.color};"></div>
+      <div class="m-day-time">
+        ${b.start}:00
+        <span>${b.end}:00</span>
+      </div>
+      <div class="m-day-info">
+        <div class="m-day-subj">${String(b.name || '')}</div>
+        <div class="m-day-meta">${String(b.course || '')}${b.note ? ` • ${String(b.note)}` : ''}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
 function renderGrid() {
   const gridContainer = document.getElementById('scheduleGrid');
   const selectedSubjs = subjects.filter(s => selected.has(String(s.id)) || selected.has(s.id));
@@ -599,6 +718,11 @@ function renderGrid() {
   
   const tooltipText = selectedSubjs.length > 0 ? selectedSubjs.map(s => `- ${String(s.name || '')} (${String(s.course || '')})`).join('\n') : 'Ninguna materia seleccionada';
   document.getElementById('counterTooltip').title = tooltipText;
+
+  const fabCount = document.getElementById('fabSelectedCount');
+  if (fabCount) fabCount.textContent = selectedSubjs.length;
+  renderMobileDayView(selectedSubjs, activeDays, dailyHours);
+  syncMobileScheduleVisibility();
 }
 
 function updateTimeLine() {
@@ -753,38 +877,58 @@ function clearSelection() {
 
 function exportSchedule() {
   if (selected.size === 0) { alert("¡El horario está vacío! Agrega materias antes de exportar."); return; }
-  
+
   const grid = document.getElementById('scheduleGrid');
-  
-  document.querySelectorAll('.current-time-line').forEach(e => e.style.display = 'none'); 
+  const gridContainer = document.getElementById('gridScrollContainer');
+
+  document.querySelectorAll('.current-time-line').forEach(e => e.style.display = 'none');
+  if (gridContainer) gridContainer.style.display = 'block';
 
   const currentTheme = document.documentElement.getAttribute('data-theme');
   document.documentElement.setAttribute('data-theme', 'light');
 
   setTimeout(() => {
-    html2canvas(grid, { 
-      backgroundColor: '#ffffff', // Fondo claro
-      scale: 2 
-    }).then(canvas => {
+    html2canvas(grid, {
+      backgroundColor: '#ffffff',
+      scale: 2
+    }).then(async canvas => {
       document.documentElement.setAttribute('data-theme', currentTheme);
       document.querySelectorAll('.current-time-line').forEach(e => e.style.display = 'block');
-      
+      syncMobileScheduleVisibility();
+
       const defaultName = "Horario_Academico.png";
       let fileName = prompt("Ingresa el nombre para la imagen:", defaultName);
-      if (fileName === null) return; 
+      if (fileName === null) return;
       if (!fileName.trim()) fileName = defaultName;
       if (!fileName.endsWith('.png')) fileName += '.png';
 
-      const link = document.createElement('a'); 
-      link.download = fileName; 
-      link.href = canvas.toDataURL('image/png'); 
+      if (window.innerWidth <= 768 && navigator.canShare && navigator.share) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (blob) {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: 'Horario Académico' });
+              showToast("📸 Horario listo para compartir");
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === 'AbortError') return;
+            }
+          }
+        }
+      }
+
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = canvas.toDataURL('image/png');
       link.click();
-      
+
       showToast("📸 Horario exportado con éxito");
-    }).catch(err => { 
+    }).catch(err => {
       document.documentElement.setAttribute('data-theme', currentTheme);
       document.querySelectorAll('.current-time-line').forEach(e => e.style.display = 'block');
-      console.error(err); 
+      syncMobileScheduleVisibility();
+      console.error(err);
     });
   }, 100);
 }
@@ -1095,6 +1239,8 @@ function openModal(id) {
   } 
   else { renderSlots(slots); }
 
+  document.getElementById('mainSidebar')?.classList.remove('show');
+  document.getElementById('sidebarOverlay')?.classList.remove('show');
   document.getElementById('overlay').classList.add('show');
 }
 
@@ -1107,6 +1253,9 @@ function renderColorRow() {
 
 function selectColor(c) { chosenColor = c; renderColorRow(); if(gMode === 'grid') buildInputGrid(); }
 
+let isModalPainting = false;
+let modalPaintMode = 'paint';
+
 function buildInputGrid() {
   const activeDays = getActiveDays();
   let html = '<tr><th>Hora</th>' + activeDays.map(d => `<th>${d.substring(0,3)}</th>`).join('') + '</tr>';
@@ -1114,12 +1263,47 @@ function buildInputGrid() {
     html += `<tr><td class="time-lbl">${h}:00 - ${h+1}:00</td>`;
     activeDays.forEach(d => {
       const cellId = `${d}-${h}`; const isActive = activeGridCells.has(cellId);
-      html += `<td style="${isActive ? `background-color: ${chosenColor};` : ''}" class="${isActive?'active':''}" onclick="toggleGridCell('${cellId}')"></td>`;
+      html += `<td data-cell="${cellId}" style="${isActive ? `background-color: ${chosenColor};` : ''}" class="${isActive?'active':''}"></td>`;
     });
     html += '</tr>';
   }
   document.getElementById('inputGridTable').innerHTML = html;
 }
+
+function toggleGridCell(cellId) { activeGridCells.has(cellId) ? activeGridCells.delete(cellId) : activeGridCells.add(cellId); buildInputGrid(); }
+
+const inputGridTableEl = document.getElementById('inputGridTable');
+if (inputGridTableEl) {
+  inputGridTableEl.addEventListener('pointerdown', (e) => {
+    const td = e.target.closest('td[data-cell]');
+    if (!td) return;
+    e.preventDefault();
+    const cellId = td.dataset.cell;
+    isModalPainting = true;
+    modalPaintMode = activeGridCells.has(cellId) ? 'erase' : 'paint';
+    if (modalPaintMode === 'paint') activeGridCells.add(cellId);
+    else activeGridCells.delete(cellId);
+    buildInputGrid();
+  });
+
+  inputGridTableEl.addEventListener('pointermove', (e) => {
+    if (!isModalPainting) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const td = el ? el.closest('td[data-cell]') : null;
+    if (!td) return;
+    const cellId = td.dataset.cell;
+    if (modalPaintMode === 'paint' && !activeGridCells.has(cellId)) {
+      activeGridCells.add(cellId);
+      buildInputGrid();
+    } else if (modalPaintMode === 'erase' && activeGridCells.has(cellId)) {
+      activeGridCells.delete(cellId);
+      buildInputGrid();
+    }
+  });
+}
+
+window.addEventListener('pointerup', () => { isModalPainting = false; });
+window.addEventListener('pointercancel', () => { isModalPainting = false; });
 
 function toggleGridCell(cellId) { activeGridCells.has(cellId) ? activeGridCells.delete(cellId) : activeGridCells.add(cellId); buildInputGrid(); }
 
@@ -1232,20 +1416,35 @@ function deleteSubjectFromModal() {
   showToast("🗑️ Paralelo eliminado");
 }
 
+function updateMobileFloatingControls() {
+  const fab = document.getElementById('mobileFabSubjects');
+  if (!fab) return;
+  const isMobile = window.innerWidth <= 768;
+  const isScheduleView = document.getElementById('viewSchedule').style.display !== 'none';
+  fab.style.display = (isMobile && isScheduleView) ? 'inline-flex' : 'none';
+}
+
 function switchView(v) {
   document.getElementById('viewSchedule').style.display = v==='schedule' ? 'flex' : 'none';
   document.getElementById('viewManage').style.display   = v==='manage'   ? 'flex' : 'none';
   document.getElementById('viewAuto').style.display     = v==='auto'     ? 'flex' : 'none';
-  
-  const mobileBtn = document.getElementById('mobileMenuBtn');
-  if (v==='schedule' || v==='auto') { mobileBtn.style.display = window.innerWidth <= 768 ? 'block' : 'none'; } 
-  else { mobileBtn.style.display = 'none'; }
+
+  document.getElementById('mainSidebar')?.classList.remove('show');
+  document.getElementById('sidebarOverlay')?.classList.remove('show');
 
   document.querySelectorAll('.tab').forEach((t,i) => { t.classList.toggle('active', (v==='schedule'&&i===0)||(v==='auto'&&i===1)||(v==='manage'&&i===2)); });
-  
+  document.querySelectorAll('.mobile-nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === v);
+  });
+
+  updateMobileFloatingControls();
+
   if(v==='manage') renderManage();
   if(v==='auto') renderAutoSelection();
-  if(v==='schedule') updateTimeLine();
+  if(v==='schedule') {
+    updateTimeLine();
+    syncMobileScheduleVisibility();
+  }
 }
 
 function toggleMobileSidebar() {
@@ -1255,10 +1454,8 @@ function toggleMobileSidebar() {
 }
 
 window.addEventListener('resize', () => {
-    const mobileBtn = document.getElementById('mobileMenuBtn');
-    const isManageView = document.getElementById('viewManage').style.display === 'flex';
-    if (window.innerWidth > 768) { mobileBtn.style.display = 'none'; } 
-    else if (!isManageView) { mobileBtn.style.display = 'block'; }
+  updateMobileFloatingControls();
+  syncMobileScheduleVisibility();
 });
 
 document.getElementById('overlay').addEventListener('click', e => { if(e.target === document.getElementById('overlay')) closeModal(); });
@@ -1267,7 +1464,6 @@ document.getElementById('settingsOverlay')?.addEventListener('click', e => { if(
 document.getElementById('confirmClearOverlay')?.addEventListener('click', e => { if(e.target === document.getElementById('confirmClearOverlay')) closeConfirmClear(); });
 
 loadData(); renderSidebar(); renderGrid(); renderAutoSelection(); renderManage(); renderAdvancedPriorityManager(); updateDatalist(); updateQuickParaleloSelect();
-
-if(window.innerWidth <= 768 && document.getElementById('viewManage').style.display !== 'flex') document.getElementById('mobileMenuBtn').style.display = 'block';
+updateMobileFloatingControls();
 
 // TimeGrid source privado

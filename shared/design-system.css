@@ -1,0 +1,47 @@
+/* TimeGrid Studio — shared design tokens
+   Both Studio and Canvas load this file. Keep app-specific layout rules in each module. */
+:root {
+  --bg: #131314;
+  --bg-glow: radial-gradient(circle at 50% 0%, #1e2233 0%, #131314 60%, #131314 100%);
+  --surface: #1e1f20;
+  --surface2: #282a2c;
+  --surface3: #333639;
+  --border: rgba(255, 255, 255, 0.08);
+  --accent: #a8c7fa;
+  --accent2: #e5c07b;
+  --accent-bg: rgba(168, 199, 250, 0.12);
+  --accent-text: #131314;
+  --success: #81c995;
+  --success-bg: rgba(129, 201, 149, 0.14);
+  --danger: #f28b82;
+  --danger-bg: rgba(242, 139, 130, 0.12);
+  --text: #e3e3e3;
+  --muted: #c4c7c5;
+  --muted2: #8e918f;
+  --grid-bg: var(--bg);
+  --grid-border: var(--border);
+  --radius: 16px;
+  --grid-hour: 52px;
+}
+
+[data-theme="light"] {
+  --bg: #f8f9fa;
+  --bg-glow: radial-gradient(circle at 50% 0%, #e8f0fe 0%, #f8f9fa 60%, #f8f9fa 100%);
+  --surface: #ffffff;
+  --surface2: #f1f3f4;
+  --surface3: #e8eaed;
+  --border: rgba(0, 0, 0, 0.08);
+  --accent: #0b57d0;
+  --accent2: #b38a36;
+  --accent-bg: rgba(11, 87, 208, 0.12);
+  --accent-text: #ffffff;
+  --success: #137333;
+  --success-bg: rgba(19, 115, 51, 0.12);
+  --danger: #b3261e;
+  --danger-bg: rgba(179, 38, 30, 0.12);
+  --text: #1f1f1f;
+  --muted: #444746;
+  --muted2: #727775;
+  --grid-bg: #ffffff;
+  --grid-border: rgba(0, 0, 0, 0.08);
+}

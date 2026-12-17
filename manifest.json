@@ -1,7 +1,8 @@
 {
-  "name": "TimeGrid Studio UCE",
-  "short_name": "TimeGrid UCE",
+  "name": "TimeGrid Studio",
+  "short_name": "TimeGrid Studio",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#131314",
   "theme_color": "#131314",
@@ -10,7 +11,7 @@
       "src": "./logo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

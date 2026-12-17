@@ -1,0 +1,317 @@
+<!--
+  TimeGrid Canvas
+  Module of TimeGrid - Independent Irregular Schedule Generator
+
+  Copyright © 2026 Eddy David Catucuamba
+
+  Original project created and developed by Eddy David Catucuamba.
+  See LICENSE for terms of use.
+-->
+
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TimeGrid Canvas - Módulo de TimeGrid Studio</title>
+<meta name="description" content="Módulo de digitalización visual de horarios universitarios para TimeGrid Studio.">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" type="image/png" href="logo2.png">
+<meta name="theme-color" content="#131314">
+<script>
+  (function() {
+    const mode = localStorage.getItem('horario_theme_mode') || 'auto';
+    const isLight = mode === 'light' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+  })();
+</script>
+</head>
+<body>
+
+<div id="toastContainer" class="toast-container"></div>
+<datalist id="knownSubjectsList"></datalist>
+
+<div id="splashScreen" class="splash-overlay">
+  <div class="splash-content">
+    <img src="./logo2.png" alt="logo" class="splash-logo">
+    <h1 class="splash-title">TimeGrid Canvas.</h1>
+  </div>
+</div>
+
+<div id="desktopOnlyOverlay" class="desktop-only-overlay">
+  <div class="modal mini-modal desktop-only-card">
+    <div class="desktop-only-icon">🖥️</div>
+    <h2>Solo disponible en PC</h2>
+    <p>
+      <strong>TimeGrid Canvas</strong> está diseñado exclusivamente para pantallas de escritorio y uso con ratón o trackpad.
+    </p>
+    <a href="../../" class="btn primary" style="width: 100%; text-decoration: none;">← Volver a TimeGrid Studio</a>
+  </div>
+</div>
+
+<div class="overlay show" id="welcomeOverlay">
+  <div class="modal welcome-modal animate-fade">
+    <h1 class="welcome-title">TimeGrid Canvas</h1>
+    <p class="welcome-sub">Digitaliza o corrige los horarios universitarios pintando sobre la cuadrícula y expórtalos directo de TimeGrid Studio.</p>
+
+    <div class="welcome-grid">
+      <button type="button" class="welcome-card-btn" onclick="handleWelcomeStartConsecutive()">
+        <span class="wc-icon">🚀</span>
+        <span class="wc-title">Empezar</span>
+        <span class="wc-desc">Arranca en <strong>Modo Consecutivo</strong>: configura el semestre y pinta paralelo tras paralelo con las mismas materias.</span>
+      </button>
+
+      <button type="button" class="welcome-card-btn" id="btnWelcomeEdit" onclick="toggleWelcomeEditOptions()">
+        <span class="wc-icon">✏️</span>
+        <span class="wc-title">Editar</span>
+        <span class="wc-desc">Edita el archivo <strong>.json</strong> existente o entra al lienzo en <strong>Modo Libre</strong> individual.</span>
+      </button>
+    </div>
+
+    <div class="edit-suboptions" id="welcomeEditSuboptions">
+      <button type="button" class="subopt-btn" onclick="handleWelcomeImport()">
+        <span style="font-size:1.35rem;">📥</span>
+        <span class="subopt-title">Importar JSON</span>
+        <span class="subopt-desc">Cargar respaldo de TimeGrid</span>
+      </button>
+
+      <button type="button" class="subopt-btn" onclick="handleWelcomeFreeMode()">
+        <span style="font-size:1.35rem;">🎨</span>
+        <span class="subopt-title">Modo Libre</span>
+        <span class="subopt-desc" id="freeModeSubDesc">Empezar libremente</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="setupOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="setupModalTitle">Configurar Paralelo</h2>
+      <button type="button" class="btn compact-btn" id="btnCloseSetup" onclick="handleSetupBackOrClose()">← Volver</button>
+    </div>
+
+    <div class="consecutive-banner-note" id="consecutiveBannerNote">
+      🔁 <strong>Serie Consecutiva:</strong> Define el semestre, el número de paralelo inicial y las materias. Al pintar cada paralelo, podrás saltar al siguiente al instante sin volver a configurar.
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nivel / Semestre</label>
+        <div class="input-group">
+          <span>Semestre </span>
+          <input id="setupSem" type="number" min="1" max="12" value="" placeholder="#">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Paralelo / Curso</label>
+        <div class="input-group">
+          <span>P-</span>
+          <input id="setupCourse" type="text" value="" placeholder="#">
+        </div>
+      </div>
+    </div>
+
+    <div class="subjects-box">
+      <div class="subjects-box-header">
+        <label>Materias de este paralelo (Color y Nombre)</label>
+        <span style="font-size:0.75rem; color:var(--muted2);">Haz clic en el cuadro de color para cambiarlo</span>
+      </div>
+
+      <div class="subj-setup-list" id="subjSetupList"></div>
+
+      <button type="button" class="add-slot-btn" onclick="addSetupSubjectRow()">+ Agregar materia</button>
+    </div>
+
+    <div class="modal-actions" style="margin-top:24px;">
+      <button type="button" class="btn primary" id="btnConfirmSetup" style="flex:1;" onclick="confirmSetupAndOpenCanvas()">Guardar y pasar al lienzo →</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="cloneOverlay">
+  <div class="modal mini-modal" style="text-align:left;">
+    <h3 style="font-family:'Syne',sans-serif; font-size:1.3rem; margin-bottom:8px;">Clonar como plantilla</h3>
+    <p id="cloneSourceDesc" style="font-size:0.85rem; color:var(--muted); margin-bottom:20px; line-height:1.45;"></p>
+
+    <div class="form-row" style="margin-bottom:20px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Semestre destino</label>
+        <div class="input-group">
+          <span>Semestre </span>
+          <input id="cloneTargetSem" type="number" min="1" max="12" placeholder="#">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Nuevo Paralelo</label>
+        <div class="input-group">
+          <span>P-</span>
+          <input id="cloneTargetCourse" type="text" placeholder="#">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px;">
+      <button type="button" class="btn" style="flex:1;" onclick="closeCloneModal()">Cancelar</button>
+      <button type="button" class="btn primary" style="flex:1;" onclick="confirmCloneParallel()">Cargar copia</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="saveConflictOverlay">
+  <div class="modal mini-modal">
+    <h3 id="saveConflictTitle" style="font-family:'Syne',sans-serif; font-size:1.25rem; margin-bottom:8px;">Paralelo ya existente</h3>
+    <p id="saveConflictDesc" style="font-size:0.86rem; color:var(--muted); margin-bottom:24px; line-height:1.45;"></p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" class="btn primary" id="btnSaveAsNewParallel" style="width:100%;"></button>
+      <button type="button" class="btn" id="btnOverwriteParallel" style="width:100%;"></button>
+      <button type="button" class="btn" style="width:100%; background:transparent; border-color:transparent; color:var(--muted);" onclick="closeSaveConflictModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="modal" style="max-width: 480px;">
+    <h2 style="margin-bottom: 24px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.5rem;">Ajustes Globales</h2>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Días Hábiles (Sábado)</div>
+        <div class="settings-desc">Mostrar Sábado en la tabla y compilación.</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="setSat">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Rango Horario (Lienzo)</div>
+        <div class="settings-desc">Define las horas visibles (máx. 20:00).</div>
+      </div>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <select id="setStartH" class="quick-select"></select>
+        <span style="font-size:0.85rem; color:var(--muted);">a</span>
+        <select id="setEndH" class="quick-select"></select>
+      </div>
+    </div>
+
+    <div class="settings-row" style="margin-top: 24px; border-top: 1px solid rgba(242, 139, 130, 0.3); padding-top: 20px;">
+      <div>
+        <div class="settings-label" style="color: var(--danger);">Zona de Peligro</div>
+        <div class="settings-desc">Vaciar toda la base de datos de paralelos.</div>
+      </div>
+      <button type="button" class="btn danger compact-btn" onclick="openConfirmDeleteModal('__ALL__')">🗑️ Vaciar todo</button>
+    </div>
+
+    <div class="modal-actions" style="margin-top: 28px;">
+      <button type="button" class="btn primary" onclick="saveSettings()" style="width: 100%;">Aplicar y Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmDeleteOverlay">
+  <div class="modal mini-modal">
+    <h3 id="confirmDeleteTitle" style="font-family:'Syne',sans-serif; font-size:1.25rem; margin-bottom:8px;">¿Eliminar paralelo?</h3>
+    <p id="confirmDeleteDesc" style="font-size:0.86rem; color:var(--muted); margin-bottom:24px; line-height:1.45;"></p>
+    <div style="display:flex; gap:12px; justify-content:center;">
+      <button type="button" class="btn" style="flex:1;" onclick="closeConfirmDeleteModal()">Cancelar</button>
+      <button type="button" class="btn danger" style="flex:1;" id="btnConfirmDeleteAction">🗑️ Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <h1 onclick="openWelcomeScreen()" title="Volver a pantalla de bienvenida">TimeGrid Canvas.</h1>
+
+  <div class="header-actions">
+    <div class="consecutive-control-group" id="consecutiveControlGroup">
+      <button type="button" class="btn-consecutive-main" id="btnConsecutiveMain" onclick="handleConsecutiveHeaderClick()">
+        🔁 Modo Consecutivo
+      </button>
+      <button type="button" class="btn-consecutive-exit" id="btnConsecutiveExit" onclick="exitConsecutiveMode(true)" title="Guardar paralelo actual y terminar Modo Consecutivo">
+        ✓ Finalizar
+      </button>
+    </div>
+
+    <button type="button" class="btn header-pill-btn" onclick="document.getElementById('importJsonInput').click()" title="Cargar JSON existente">📥 Importar JSON</button>
+    <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importExistingJSON(event)">
+
+    <button type="button" class="theme-toggle" onclick="cycleThemeMode()" id="themeBtn" title="Tema: Automático">🅰️</button>
+    <button type="button" class="theme-toggle" onclick="openSettings()" title="Ajustes Globales">⚙️</button>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" id="tabCanvasBtn" onclick="switchTab('canvas')">Lienzo</button>
+    <button type="button" class="tab" id="tabSavedBtn" onclick="switchTab('saved')">Gestionar Paralelos</button>
+  </div>
+</header>
+
+<main id="viewCanvas" class="main">
+  <section class="canvas-stage animate-fade">
+    <div class="stage-topbar">
+      <div class="active-parallel-pill" id="activeParallelPill" onclick="openSetupModal('edit_canvas')" title="Clic para editar Semestre y Paralelo">
+        <span id="lblActiveParallel">Semestre # • P-#</span>
+        <span class="consecutive-pill-badge" id="consecutivePillBadge">Consecutivo</span>
+        <span class="cloned-pill-badge" id="clonedPillBadge">Copia</span>
+        <span class="saved-status-badge" id="savedStatusBadge">Guardado ✓</span>
+      </div>
+
+      <div class="stage-controls">
+        <select id="cloneSelect" class="quick-select" onchange="initiateCloneFromSaved(this.value)">
+          <option value="">📋 Clonar desde paralelo</option>
+        </select>
+        <button type="button" class="btn compact-btn" onclick="clearGridCells()" title="Limpiar celdas del lienzo">🧹 Limpiar</button>
+        <button type="button" class="btn compact-btn" onclick="startNewParallel()" title="Configurar un paralelo desde cero">✨ Nuevo</button>
+      </div>
+    </div>
+
+    <div class="grid-scroll-container" id="gridScrollWrapper">
+      <div id="paintGrid" class="grid-wrap paint-grid mode-brush"></div>
+    </div>
+
+    <div class="stage-bottombar">
+      <div class="tool-dock">
+        <button type="button" class="tool-btn active" id="toolBrush" onclick="setTool('brush')">🖌️ Pincel</button>
+        <button type="button" class="tool-btn" id="toolEyedropper" onclick="setTool('eyedropper')">💧 Cuentagotas</button>
+        <button type="button" class="tool-btn" id="toolEraser" onclick="setTool('eraser')">🧹 Borrador</button>
+      </div>
+      <span class="hint-text" id="toolHintText">Clic para pintar/borrar • Arrastra para bloques largos</span>
+    </div>
+  </section>
+
+  <aside class="control-dock animate-fade">
+    <div class="dock-section-title">
+      <span>Materias del Paralelo</span>
+      <button type="button" class="btn compact-btn" onclick="openSetupModal('edit_canvas')">✏️ Editar</button>
+    </div>
+
+    <div class="brush-palette-list" id="brushPaletteList"></div>
+
+    <div class="dock-save-footer" id="dockSaveFooter"></div>
+  </aside>
+</main>
+
+<section id="viewSaved" class="right" style="display:none;">
+  <div class="manage-wrap animate-fade">
+    <div class="schedule-header-flex">
+      <div>
+        <div class="manage-title">Gestionar Paralelos</div>
+        <div class="manage-sub">Administra tu base de datos organizada por paralelos.</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn primary" onclick="applyToTimeGridStudio()">✓ Aplicar cambios y volver a Studio</button>
+        <button type="button" class="btn primary" onclick="startNewParallel()">+ Nuevo paralelo</button>
+      </div>
+    </div>
+    <div id="savedContainer" style="display:flex; flex-direction:column; gap:24px;"></div>
+  </div>
+</section>
+
+<script src="script.js"></script>
+</body>
+</html>
