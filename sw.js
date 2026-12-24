@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'Timegrid-studio-v10.2.6';
+const CACHE_NAME = 'Timegrid-studio-v10.2.7';
 
 const APP_FILES = [
   './',
